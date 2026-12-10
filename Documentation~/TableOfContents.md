@@ -30,6 +30,7 @@
     * [Platform support](xref:arfoundation-plane-platform-support)
     * [AR Plane Manager component](xref:arfoundation-plane-arplanemanager)
     * [AR Plane component](xref:arfoundation-plane-arplane)
+    * [Plane geometry](xref:arfoundation-plane-geometry)
   * [Bounding Box detection](xref:arfoundation-bounding-box-detection)
     * [Platform support](xref:arfoundation-bounding-box-platform-support)
     * [AR Bounding Box Manager component](xref:arfoundation-bounding-box-arboundingboxmanager)

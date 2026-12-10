@@ -14,6 +14,7 @@ namespace UnityEngine.XR.ARSubsystems
         Func<bool> m_SupportsBoundaryVerticesDelegate;
         Func<bool> m_SupportsClassificationDelegate;
         Func<bool> m_SupportsPlaneSubsumptionDelegate;
+        Func<PlaneGeometryType> m_SupportedGeometryDelegate;
 
         /// <summary>
         /// Indicates whether the provider implementation supports the detection of horizontal planes,
@@ -50,11 +51,10 @@ namespace UnityEngine.XR.ARSubsystems
 
         /// <summary>
         /// Indicates whether the provider implementation supports boundary vertices for its planes.
-        /// If `false`, <see cref="XRPlaneSubsystem.GetBoundary">XRPlaneSubsystem.GetBoundary</see>
-        /// must throw a <see cref="NotSupportedException"/>.
         /// </summary>
         /// <value>`true` if the implementation supports boundary vertices for its planes.
         /// Otherwise, `false`.</value>
+        [Obsolete("supportsBoundaryVertices has been deprecated in AR Foundation version 7.0. Use supportedGeometry instead.", false)]
         public bool supportsBoundaryVertices
             => m_SupportsBoundaryVerticesDelegate?.Invoke() ?? m_SupportsBoundaryVerticesObsolete;
 
@@ -80,6 +80,19 @@ namespace UnityEngine.XR.ARSubsystems
         /// Otherwise, `false`.</value>
         public bool supportsPlaneSubsumption
             => m_SupportsPlaneSubsumptionDelegate?.Invoke() ?? false;
+
+        /// <summary>
+        /// Indicates which type of plane geometry the provider implementation supplies.
+        /// </summary>
+        /// <value>The <see cref="PlaneGeometryType"/> that the provider supplies.</value>
+        /// <seealso cref="PlaneGeometryType"/>
+#pragma warning disable CS0618 // Type or member is obsolete
+        public PlaneGeometryType supportedGeometry
+            => m_SupportedGeometryDelegate?.Invoke() ??
+               (supportsBoundaryVertices
+                   ? PlaneGeometryType.BoundaryVertices
+                   : PlaneGeometryType.Unknown);
+#pragma warning restore CS0618 // Type or member is obsolete
 
         /// <summary>
         /// Contains the parameters necessary to construct a new <see cref="XRPlaneSubsystemDescriptor"/> instance.
@@ -190,6 +203,13 @@ namespace UnityEngine.XR.ARSubsystems
             public Func<bool> supportsPlaneSubsumptionDelegate { get; set; }
 
             /// <summary>
+            /// Indicates which type of plane geometry the provider implementation supplies.
+            /// </summary>
+            /// <value>A delegate returning the <see cref="PlaneGeometryType"/> that the provider supplies.</value>
+            /// <seealso cref="PlaneGeometryType"/>
+            public Func<PlaneGeometryType> supportedGeometryDelegate { get; set; }
+
+            /// <summary>
             /// Generates a hash suitable for use with containers like `HashSet` and `Dictionary`.
             /// </summary>
             /// <returns>A hash code generated from this object's fields.</returns>
@@ -205,6 +225,7 @@ namespace UnityEngine.XR.ARSubsystems
                 hashCode.Add(supportsBoundaryVerticesDelegate);
                 hashCode.Add(supportsClassificationDelegate);
                 hashCode.Add(supportsPlaneSubsumptionDelegate);
+                hashCode.Add(supportedGeometryDelegate);
                 return hashCode.ToHashCode();
             }
 
@@ -225,8 +246,8 @@ namespace UnityEngine.XR.ARSubsystems
                     supportsArbitraryPlaneDetection == other.supportsArbitraryPlaneDetection &&
                     supportsClassificationDelegate == other.supportsClassificationDelegate &&
                     supportsBoundaryVerticesDelegate == other.supportsBoundaryVerticesDelegate &&
-                    supportsPlaneSubsumptionDelegate == other.supportsPlaneSubsumptionDelegate;
-
+                    supportsPlaneSubsumptionDelegate == other.supportsPlaneSubsumptionDelegate &&
+                    supportedGeometryDelegate == other.supportedGeometryDelegate;
             }
 
             /// <summary>
@@ -290,6 +311,7 @@ namespace UnityEngine.XR.ARSubsystems
             m_SupportsBoundaryVerticesDelegate = cinfo.supportsBoundaryVerticesDelegate;
             m_SupportsClassificationDelegate = cinfo.supportsClassificationDelegate;
             m_SupportsPlaneSubsumptionDelegate = cinfo.supportsPlaneSubsumptionDelegate;
+            m_SupportedGeometryDelegate = cinfo.supportedGeometryDelegate;
         }
     }
 }

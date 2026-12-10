@@ -101,7 +101,7 @@ namespace UnityEngine.XR.ARSubsystems
         /// <returns>The string.</returns>
         public override string ToString()
         {
-            return $"{{\n  status: {status.ToString()}\n  value: {value.ToString()}\n}}";
+            return $"{{\n  status: {status.ToString()}\n  value: {value?.ToString() ?? "null"}\n}}";
         }
     }
 }

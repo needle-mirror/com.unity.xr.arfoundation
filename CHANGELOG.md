@@ -8,6 +8,40 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [7.0.0-pre.2] - 2026-12-10
+
+### Added
+
+- Added [XRPlaneGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneGeometry), a new `readonly ref struct` that exposes a plane's boundary vertices and triangle mesh as `ReadOnlySpan<T>`. Triangle mesh data supports planes with cut-outs.
+- Added [XRPlaneGeometry.TryUpdateMesh](xref:UnityEngine.XR.ARSubsystems.XRPlaneGeometry.TryUpdateMesh(UnityEngine.Mesh)) to populate a `Mesh` from an `XRPlaneGeometry`.
+- Added [XRPlaneSubsystem.GetPlaneGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystem.GetPlaneGeometry(UnityEngine.XR.ARSubsystems.TrackableId)), a new method that retrieves the boundary vertices and triangle mesh for a plane in a single call. The default provider implementation populates only boundary vertices; platform providers can override it to supply triangle mesh data in addition to boundary data or by itself.
+- Added [ARPlane.GetGeometry](xref:UnityEngine.XR.ARFoundation.ARPlane.GetGeometry), which retrieves the current frame's [XRPlaneGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneGeometry) for this plane.
+- Added [XRPlaneSubsystemDescriptor.supportedGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportedGeometry), which returns a [PlaneGeometryType](xref:UnityEngine.XR.ARSubsystems.PlaneGeometryType) indicating whether a provider supplies boundary vertices or a triangle mesh for its planes.
+- Added [ARPlane.geometryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.geometryChanged), an event invoked when any vertex in the plane's geometry changes by more than [vertexChangedThreshold](xref:UnityEngine.XR.ARFoundation.ARPlane.vertexChangedThreshold), or when the indices change by any amount.
+- Added [TrackableType.PlaneWithinMesh](xref:UnityEngine.XR.ARSubsystems.TrackableType.PlaneWithinMesh), a new trackable type for raycasting against a plane's triangle mesh. Supports planes with cut-outs.
+- Added [TrackableType.PlaneWithinMesh](xref:UnityEngine.XR.ARSubsystems.TrackableType.PlaneWithinMesh) support to [ARPlaneManager.Raycast](xref:UnityEngine.XR.ARFoundation.ARPlaneManager.Raycast(UnityEngine.Ray,UnityEngine.XR.ARSubsystems.TrackableType,Unity.Collections.Allocator)). On platforms that do not supply a native triangle mesh, raycasting against `PlaneWithinMesh` falls back to the boundary polygon test.
+
+### Changed
+
+- Changed [ARPlaneMeshVisualizer](xref:UnityEngine.XR.ARFoundation.ARPlaneMeshVisualizer) to visualize a plane's triangle mesh instead of its boundary polygon if triangle mesh data is available. On platforms that support planes with cut-outs, the visualized mesh will correctly exclude cut-out regions.
+
+### Deprecated
+
+#### ARFoundation
+
+- Deprecated the following APIs in favor of [XRPlaneGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneGeometry) and the new plane geometry APIs:
+  - [XRPlaneSubsystem.GetBoundary](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystem.GetBoundary*) — use [XRPlaneSubsystem.GetPlaneGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystem.GetPlaneGeometry(UnityEngine.XR.ARSubsystems.TrackableId)) instead.
+  - [XRPlaneSubsystem.Provider.GetBoundary](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystem.Provider.GetBoundary*) (override [XRPlaneSubsystem.Provider.GetPlaneGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystem.Provider.GetPlaneGeometry(UnityEngine.XR.ARSubsystems.TrackableId)) instead).
+  - [ARPlane.boundary](xref:UnityEngine.XR.ARFoundation.ARPlane.boundary) — use [ARPlane.GetGeometry](xref:UnityEngine.XR.ARFoundation.ARPlane.GetGeometry) instead.
+  - [ARPlane.boundaryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.boundaryChanged) — use [ARPlane.geometryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.geometryChanged) instead.
+  - [ARPlaneMeshGenerator](xref:UnityEngine.XR.ARFoundation.ARPlaneMeshGenerator) — use [XRPlaneGeometry.TryUpdateMesh](xref:UnityEngine.XR.ARSubsystems.XRPlaneGeometry.TryUpdateMesh(UnityEngine.Mesh)) instead.
+  - [XRPlaneSubsystemDescriptor.supportsBoundaryVertices](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportsBoundaryVertices) — use [XRPlaneSubsystemDescriptor.supportedGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportedGeometry) instead.
+
+### Fixed
+
+- Fixed `Result<T>` so that it no longer throws a `NullReferenceException` when you call `ToString()` while its `value` is `null`.
+- Fixed shader compilation errors on Unity 7000.1 or newer by removing the fixed-function `Lighting` and `Fog` commands, which have no effect in programmable shaders and are no longer supported.
+
 ## [7.0.0-pre.1] - 2026-11-14
 
 ### Changed

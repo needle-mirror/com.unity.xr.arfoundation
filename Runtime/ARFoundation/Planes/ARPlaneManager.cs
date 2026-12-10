@@ -86,6 +86,13 @@ namespace UnityEngine.XR.ARFoundation
         /// <summary>
         /// Performs a raycast against all currently tracked planes.
         /// </summary>
+        /// <remarks>
+        /// When <paramref name="trackableTypeMask"/> includes <see cref="TrackableType.PlaneWithinMesh"/>,
+        /// each plane's triangle mesh is tested, which correctly excludes cut-out regions but may be
+        /// slower than <see cref="TrackableType.PlaneWithinPolygon"/> for planes with many triangles.
+        /// On platforms whose provider does not supply a native triangle mesh,
+        /// <see cref="TrackableType.PlaneWithinMesh"/> falls back to the boundary polygon test.
+        /// </remarks>
         /// <param name="ray">The ray, in session space, to cast.</param>
         /// <param name="trackableTypeMask">A mask of raycast types to perform.</param>
         /// <param name="allocator">The <c>Allocator</c> to use when creating the returned <c>NativeArray</c>.</param>
@@ -142,10 +149,39 @@ namespace UnityEngine.XR.ARFoundation
                         }
                     }
 
+                    var geometryFetched = false;
+                    var geometry = default(XRPlaneGeometry);
+
                     if ((trackableTypeMask & TrackableType.PlaneWithinPolygon) != TrackableType.None)
                     {
-                        if (WindingNumber(hitPositionPlaneSpace, plane.boundary) != 0)
-                            trackableTypes |= TrackableType.PlaneWithinPolygon;
+                        geometry = subsystem.GetPlaneGeometry(plane.trackableId);
+                        geometryFetched = true;
+
+                        if (!geometry.boundaryVertices.IsEmpty)
+                        {
+                            if (WindingNumber(hitPositionPlaneSpace, geometry.boundaryVertices) != 0)
+                                trackableTypes |= TrackableType.PlaneWithinPolygon;
+                        }
+                        else if (PlaneGeometryUtils.CombineTrianglesIntoPolygon(geometry.meshVertices, geometry.meshIndices, out var syntheticBoundary))
+                        {
+                            if (WindingNumber(hitPositionPlaneSpace, syntheticBoundary.AsReadOnlySpan()) != 0)
+                                trackableTypes |= TrackableType.PlaneWithinPolygon;
+                            syntheticBoundary.Dispose();
+                        }
+                    }
+
+                    if ((trackableTypeMask & TrackableType.PlaneWithinMesh) != TrackableType.None)
+                    {
+                        if (!geometryFetched)
+                            geometry = subsystem.GetPlaneGeometry(plane.trackableId);
+
+                        // Fall back to PlaneWithinPolygon math if no mesh is available
+                        var withinMesh = geometry.meshIndices.IsEmpty
+                            ? WindingNumber(hitPositionPlaneSpace, geometry.boundaryVertices) != 0
+                            : IsPointInMesh(hitPositionPlaneSpace, geometry.meshVertices, geometry.meshIndices);
+
+                        if (withinMesh)
+                            trackableTypes |= TrackableType.PlaneWithinMesh;
                     }
 
                     if (trackableTypes != TrackableType.None)
@@ -179,7 +215,7 @@ namespace UnityEngine.XR.ARFoundation
         // See http://geomalgorithms.com/a03-_inclusion.html
         static int WindingNumber(
             Vector2 positionInPlaneSpace,
-            NativeArray<Vector2> boundaryInPlaneSpace)
+            ReadOnlySpan<Vector2> boundaryInPlaneSpace)
         {
             int windingNumber = 0;
             Vector2 point = positionInPlaneSpace;
@@ -212,6 +248,31 @@ namespace UnityEngine.XR.ARFoundation
             return windingNumber;
         }
 
+        internal static bool IsPointInMesh(Vector2 point, ReadOnlySpan<Vector2> vertices, ReadOnlySpan<int> indices)
+        {
+            for (var i = 0; i < indices.Length; i += 3)
+            {
+                if (IsPointInTriangle(point, vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]]))
+                    return true;
+            }
+
+            return false;
+        }
+
+        internal static bool IsPointInTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            // Zero-area triangles have no interior.
+            if (GetCrossDirection(b - a, c - a) == 0f)
+                return false;
+
+            var crossAB = GetCrossDirection(b - a, p - a);
+            var crossBC = GetCrossDirection(c - b, p - b);
+            var crossCA = GetCrossDirection(a - c, p - c);
+            var hasNeg = crossAB < 0 || crossBC < 0 || crossCA < 0;
+            var hasPos = crossAB > 0 || crossBC > 0 || crossCA > 0;
+            return !(hasNeg && hasPos);
+        }
+
         /// <summary>
         /// Get the prefab to instantiate for each detected plane. Can be <see langword="null"/>.
         /// </summary>
@@ -238,7 +299,7 @@ namespace UnityEngine.XR.ARFoundation
             XRPlane sessionRelativeData)
         {
             plane.subsumedBy = m_Trackables.GetValueOrDefault(sessionRelativeData.subsumedById);
-            plane.UpdateBoundary(subsystem);
+            plane.UpdateGeometryAndRaiseChangedEvent(subsystem);
         }
 
         /// <summary>

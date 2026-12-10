@@ -1,3 +1,4 @@
+#pragma warning disable CS0618
 using NUnit.Framework;
 using Unity.Collections;
 using UnityEngine.TestTools;
@@ -38,3 +39,4 @@ namespace UnityEngine.XR.ARFoundation.Tests
         }
     }
 }
+#pragma warning restore CS0618

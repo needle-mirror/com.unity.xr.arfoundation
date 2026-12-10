@@ -1378,11 +1378,11 @@ namespace UnityEngine.XR.ARFoundation
                 lineRenderer.transform.SetPositionAndRotation(planeTransform.position, planeTransform.rotation);
             }
 
-            var boundary = plane.boundary;
-            lineRenderer.positionCount = boundary.Length;
-            for (int i = 0; i < boundary.Length; ++i)
+            var boundaryVertices = plane.GetGeometry().boundaryVertices;
+            lineRenderer.positionCount = boundaryVertices.Length;
+            for (int i = 0; i < boundaryVertices.Length; ++i)
             {
-                var point2 = boundary[i];
+                var point2 = boundaryVertices[i];
                 var localPoint = new Vector3(point2.x, 0, point2.y);
                 if(useWorldSpace)
                 {

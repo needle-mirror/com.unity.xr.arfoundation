@@ -37,7 +37,8 @@ The following table lists the optional features of the plane subsystem. Each opt
 | **Horizontal plane detection** | [supportsHorizontalPlaneDetection](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportsHorizontalPlaneDetection) |Indicates whether the provider implementation supports the detection of horizontal planes, such as the floor. |
 | **Vertical plane detection** | [supportsVerticalPlaneDetection](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportsVerticalPlaneDetection) | Indicates whether the provider implementation supports the detection of vertical planes, such as walls. |
 | **Arbitrary plane detection** | [supportsArbitraryPlaneDetection](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportsArbitraryPlaneDetection) | Indicates whether the provider implementation supports the detection of planes that are aligned with neither the horizontal nor vertical axes. |
-| **Boundary vertices** | [supportsBoundaryVertices](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportsBoundaryVertices) | Indicates whether the provider implementation supports boundary vertices for its planes. |
+| **Boundary vertices** *(Deprecated)* | [supportsBoundaryVertices](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportsBoundaryVertices) | Indicates whether the provider implementation supports boundary vertices for its planes. |
+| **Plane geometry** | [supportedGeometry](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportedGeometry) | Indicates which type of plane geometry the provider supplies, as a [PlaneGeometryType](xref:UnityEngine.XR.ARSubsystems.PlaneGeometryType) value. |
 | **Classification** | [supportsClassification](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportsClassification) | Indicates whether the provider implementation can provide a value for [ARPlane.classifications](xref:UnityEngine.XR.ARFoundation.ARPlane.classifications). |
 | **Plane Subsumption** | [supportsPlaneSubsumption](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystemDescriptor.supportsPlaneSubsumption) | Indicates whether the provider implementation will provide a value for [ARPlane.subsumedBy](xref:UnityEngine.XR.ARFoundation.ARPlane.subsumedBy). |
 
@@ -52,9 +53,19 @@ The following table lists whether certain XR plug-in providers support each opti
 | **Horizontal plane detection** | Yes    | Yes       | Yes      | Yes         | Yes        | Yes              | Yes           |
 | **Vertical plane detection**   | Yes    | iOS 11.3+ | Yes      | Yes         | Yes        | Yes              | Yes           |
 | **Arbitrary plane detection**  |        |           | Yes      | Yes         | Yes        | Yes              |               |
-| **Boundary vertices**          | Yes    | Yes       | Yes      | Yes         | Yes        | Yes              | Yes           |
+| **Boundary vertices** *(Deprecated)* | Yes    | Yes       | Yes      | Yes         | Yes        | Yes              | Yes           |
 | **Classification**             |        | iOS 12+   | Yes      | Yes         | Yes        | Yes              |               |
 | **Plane Subsumption**          | Yes    |           |          |             |            | Determined at runtime |          |
+
+The following table lists which type of [Plane geometry](xref:arfoundation-plane-geometry) each provider supports:
+
+| Feature | ARCore | ARKit | visionOS | OpenXR Meta | Android XR | Spatial Entities | XR Simulation |
+| :------------- | :----: | :---: | :------: | :---------: | :--------: | :---------------: | :-----------: |
+| **Boundary vertices** | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Triangle mesh** | | | | Yes | | | |
+
+> [!NOTE]
+> OpenXR Meta supplies a triangle mesh only when you set the plane provider type to `Xr Meta Spatial Entity Room Mesh`. Refer to the Meta OpenXR [Planes](xref:meta-openxr-planes#plane-geometry) documentation for more information.
 
 <a id="check-feature-support"></a>
 
@@ -65,5 +76,12 @@ Your app can check at runtime whether a plane detection provider supports any op
 Refer to the example code below to learn how to check for optional feature support:
 
 [!code-cs[DescriptorChecks](../../../Tests/Runtime/CodeSamples/ARPlaneManagerSamples.cs#DescriptorChecks)]
+
+## Additional resources
+
+* [AR Plane Manager component](xref:arfoundation-plane-arplanemanager)
+* [AR Plane component](xref:arfoundation-plane-arplane)
+* [Plane geometry](xref:arfoundation-plane-geometry)
+* [Plane detection samples](xref:arfoundation-samples-plane-detection)
 
 [!include[](../../snippets/apple-arkit-trademark.md)]

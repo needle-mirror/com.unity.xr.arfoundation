@@ -110,6 +110,11 @@ namespace UnityEngine.XR.ARSubsystems
         Marker = 1 << 9,
 
         /// <summary>
+        /// Refers to the 2D triangle mesh associated with a plane's geometry.
+        /// </summary>
+        PlaneWithinMesh = 1 << 10,
+
+        /// <summary>
         /// Deprecated in favor of <see cref="TrackableType.AllTypes"/>. Refers to all trackable types except
         /// <see cref="TrackableType.Depth"/>.
         /// </summary>

@@ -11,7 +11,7 @@ namespace UnityEngine.XR.ARFoundation
     /// and/or a [MeshCollider](xref:UnityEngine.MeshCollider), this component will generate a mesh from the
     /// [XRPlane](xref:UnityEngine.XR.ARSubsystems.XRPlane) associated with the <see cref="ARPlane"/>.
     ///
-    /// It will also update a [LineRenderer](xref:UnityEngine.LineRenderer) with the boundary points, if present.
+    /// It will also update a [LineRenderer](xref:UnityEngine.LineRenderer) with the boundary points, if present and no native triangle mesh is available.
     ///
     /// [MeshRenderer](xref:UnityEngine.MeshRenderer) and [LineRenderer](xref:UnityEngine.LineRenderer) components will only be
     /// enabled if:
@@ -87,20 +87,32 @@ namespace UnityEngine.XR.ARFoundation
             }
         }
 
-        void OnBoundaryChanged(ARPlaneBoundaryChangedEventArgs eventArgs)
+        void OnGeometryChanged(ARPlane _)
         {
-            var boundary = m_Plane.boundary;
-            if (!ARPlaneMeshGenerator.TryGenerateMesh(mesh, boundary))
+            var geometry = m_Plane.GetGeometry();
+
+            // If TryUpdateMesh fails (degenerate geometry), leave both the mesh and LineRenderer
+            // at their last valid state rather than letting them diverge.
+            if (!geometry.TryUpdateMesh(mesh))
                 return;
 
             var lineRenderer = GetComponent<LineRenderer>();
             if (lineRenderer != null)
             {
-                lineRenderer.positionCount = boundary.Length;
-                for (int i = 0; i < boundary.Length; ++i)
+                if (geometry.meshIndices.IsEmpty)
                 {
-                    var point2 = boundary[i];
-                    lineRenderer.SetPosition(i, new Vector3(point2.x, 0, point2.y));
+                    // No native mesh — show the boundary outline.
+                    lineRenderer.positionCount = geometry.boundaryVertices.Length;
+                    for (int i = 0; i < geometry.boundaryVertices.Length; ++i)
+                    {
+                        var point = geometry.boundaryVertices[i];
+                        lineRenderer.SetPosition(i, new Vector3(point.x, 0, point.y));
+                    }
+                }
+                else
+                {
+                    // Native mesh available — clear any outline left from a previous boundary-only frame.
+                    lineRenderer.positionCount = 0;
                 }
             }
 
@@ -157,14 +169,14 @@ namespace UnityEngine.XR.ARFoundation
 
         void OnEnable()
         {
-            m_Plane.boundaryChanged += OnBoundaryChanged;
+            m_Plane.geometryChanged += OnGeometryChanged;
             UpdateVisibility();
-            OnBoundaryChanged(default(ARPlaneBoundaryChangedEventArgs));
+            OnGeometryChanged(m_Plane);
         }
 
         void OnDisable()
         {
-            m_Plane.boundaryChanged -= OnBoundaryChanged;
+            m_Plane.geometryChanged -= OnGeometryChanged;
             UpdateVisibility();
         }
 

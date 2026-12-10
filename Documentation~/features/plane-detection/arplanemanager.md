@@ -76,4 +76,13 @@ The [AR Foundation Samples](https://github.com/Unity-Technologies/arfoundation-s
 
 You can also create your own custom plane visualizer for use in your plane prefab. Some common ways to visualize a plane in your scene include using a [MeshFilter](https://docs.unity3d.com/Manual/class-MeshFilter.html) and [MeshRenderer](https://docs.unity3d.com/Manual/class-MeshRenderer.html), [LineRenderer](https://docs.unity3d.com/Manual/class-LineRenderer.html), or [MeshCollider](https://docs.unity3d.com/Manual/class-MeshCollider.html). If your custom visualizer uses one or more of these components, you can add an [ARPlaneMeshVisualizer](xref:UnityEngine.XR.ARFoundation.ARPlaneMeshVisualizer) component to your plane prefab to automatically set up the plane mesh data.
 
-If your custom plane visualizer uses other components to render the plane in the scene, you should subscribe to [ARPlane.boundaryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.boundaryChanged) to receive updates when the plane boundary changes.
+If your custom plane visualizer uses other components to render the plane in the scene, you should subscribe to [ARPlane.geometryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.geometryChanged) to receive updates when the plane geometry changes.
+
+## Trackable type extensions
+
+[TrackableTypeExtensions](xref:UnityEngine.XR.ARSubsystems.TrackableTypeExtensions) provides utility members for working with plane-related [TrackableType](xref:UnityEngine.XR.ARSubsystems.TrackableType) values:
+
+| Member | Description |
+| :----- | :---------- |
+| [allPlaneTypes](xref:UnityEngine.XR.ARSubsystems.TrackableTypeExtensions.allPlaneTypes) | A bitmask that includes every plane subtype flag. Useful when you want to raycast against any plane type. |
+| [IsPlane](xref:UnityEngine.XR.ARSubsystems.TrackableTypeExtensions.IsPlane(UnityEngine.XR.ARSubsystems.TrackableType)) | Returns `true` if the value contains any plane subtype flag. |

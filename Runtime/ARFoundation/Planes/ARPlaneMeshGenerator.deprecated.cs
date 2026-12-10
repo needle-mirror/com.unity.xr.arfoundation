@@ -10,6 +10,7 @@ namespace UnityEngine.XR.ARFoundation
     /// <summary>
     /// Generator method for <see cref="ARPlane"/> mesh geometry.
     /// </summary>
+    [Obsolete("ARPlaneMeshGenerator has been deprecated in AR Foundation version 7.0. Use XRPlaneGeometry.TryUpdateMesh instead.", false)]
     public static class ARPlaneMeshGenerator
     {
 #if UNITY_6000_5_OR_NEWER

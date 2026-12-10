@@ -9,7 +9,8 @@ namespace UnityEngine.XR.ARSubsystems
             TrackableType.PlaneWithinPolygon |
             TrackableType.PlaneWithinBounds |
             TrackableType.PlaneWithinInfinity |
-            TrackableType.PlaneEstimated;
+            TrackableType.PlaneEstimated |
+            TrackableType.PlaneWithinMesh;
 
         /// <summary>
         /// Determines whether <paramref name="trackableType"/> refers to, or includes, any plane type.

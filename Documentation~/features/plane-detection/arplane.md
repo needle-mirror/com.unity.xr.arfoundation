@@ -10,7 +10,7 @@ The [ARPlane](xref:UnityEngine.XR.ARFoundation.ARPlane) component is a type of [
 | Property | Description |
 | :------- | :---------- |
 | **Destroy On Removal** | If `true`, this component's GameObject is destroyed when this trackable is removed. |
-| **Vertex Changed Threshold** | The largest value by which a plane's vertex position may change before invoking the [boundaryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.boundaryChanged) event. Units are in meters. |
+| **Vertex Changed Threshold** | The largest value by which a plane's vertex position may change before invoking the [geometryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.geometryChanged) event. Units are in meters. |
 
 ## Plane life cycle
 
@@ -24,7 +24,11 @@ When a plane is first detected, the plane manager creates a new GameObject with 
 
 Each subsequent frame after a plane is added, the plane manager might update that plane's information. On platforms that continuously scan the environment such as ARCore and ARKit, a plane typically grows over time as more of the surface is detected.
 
-When a plane is updated, it's likely that its boundary vertices have changed. To respond to this, subscribe to the plane's [boundaryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.boundaryChanged) event. `boundaryChanged` is only invoked if at least one boundary vertex position has changed by at least the **Vertex Changed Threshold**, or if the total number of vertices changes.
+When a plane is updated, it's likely that its geometry has changed. To respond to this, subscribe to the plane's [geometryChanged](xref:UnityEngine.XR.ARFoundation.ARPlane.geometryChanged) event. `geometryChanged` is only invoked if at least one of the following is true:
+
+* At least one vertex position has changed by at least the **Vertex Changed Threshold**.
+* The total number of vertices changes.
+* The mesh's triangle indices change.
 
 When a plane's boundary vertices have changed, it's possible that the position and rotation of its Transform component have also changed to better reflect the updated surface area. If your app is designed to render AR content at a consistent position and rotation relative to a plane, you should create an [Anchor](xref:arfoundation-anchors) at that position, then parent your content GameObjects to the anchor GameObject. This will ensure that your content remains correctly positioned as the plane boundary changes over time.
 

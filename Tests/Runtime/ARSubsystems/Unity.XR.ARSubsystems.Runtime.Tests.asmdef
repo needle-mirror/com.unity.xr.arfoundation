@@ -1,0 +1,22 @@
+{
+    "name": "Unity.XR.ARSubsystems.Runtime.Tests",
+    "rootNamespace": "UnityEngine.XR.ARSubsystems.Tests",
+    "references": [
+        "Unity.XR.ARSubsystems",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

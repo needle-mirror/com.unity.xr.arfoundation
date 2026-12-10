@@ -2,6 +2,7 @@ using System;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine.Assertions;
+using UnityEngine.XR.ARFoundation.InternalUtils;
 using UnityEngine.XR.ARSubsystems;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -25,12 +26,19 @@ namespace UnityEngine.XR.ARFoundation
     public sealed class ARPlane : ARTrackable<XRPlane, ARPlane>
     {
         [SerializeField]
-        [Tooltip("The largest value by which a plane's vertex position may change before the boundaryChanged event is invoked. Units are in meters.")]
+        [Tooltip("The largest value by which a plane's vertex position may change before the geometryChanged event is invoked. Units are in meters.")]
         float m_VertexChangedThreshold = 0.01f;
 
+        // Backs the deprecated boundary property
         NativeArray<Vector2> m_Boundary;
-        NativeArray<Vector2> m_OldBoundary;
-        bool m_HasBoundaryChanged;
+
+        // Set during the manager's update; geometryChanged and boundaryChanged are raised from Update.
+        bool m_HasGeometryChanged;
+
+        NativeArray<Vector2> m_OldBoundaryVertices;
+        NativeArray<Vector2> m_OldMeshVertices;
+        // Start as the hash of no indices, so a plane without a mesh doesn't report a mesh change on its first update
+        int m_OldMeshIndicesHash = ComputeIndicesHash(ReadOnlySpan<int>.Empty);
 
         /// <summary>
         /// The largest value by which a plane's vertex could change before the mesh is regenerated. Units are in meters.
@@ -44,7 +52,33 @@ namespace UnityEngine.XR.ARFoundation
         /// <summary>
         /// Invoked when any vertex in the plane's boundary changes by more than <see cref="vertexChangedThreshold"/>.
         /// </summary>
+        [Obsolete("boundaryChanged has been deprecated in AR Foundation version 7.0. Use geometryChanged instead.", false)]
         public event Action<ARPlaneBoundaryChangedEventArgs> boundaryChanged;
+
+        /// <summary>
+        /// Invoked when any vertex in the plane's geometry changes by more than <see cref="vertexChangedThreshold"/>,
+        /// or when the indices change by any amount.
+        /// </summary>
+        /// <remarks>
+        /// This event is raised from this plane's <c>Update</c>, after the <see cref="ARPlaneManager"/> has raised
+        /// <c>trackablesChanged</c> for the frame.
+        /// </remarks>
+        public event Action<ARPlane> geometryChanged;
+
+        /// <summary>
+        /// Gets the plane geometry, in plane space, that is, relative to this <see cref="ARPlane"/>'s
+        /// local position and rotation.
+        /// </summary>
+        /// <returns>The <see cref="XRPlaneGeometry"/> for this plane. The returned geometry is valid until the next
+        /// call to <see cref="XRPlaneSubsystem.GetChanges"/> or <see cref="XRPlaneSubsystem.GetPlaneGeometry"/>, or
+        /// until the end of the current frame, whichever comes first.</returns>
+        public XRPlaneGeometry GetGeometry()
+        {
+            if (!SubsystemUtils.TryGetLoadedSubsystem<XRPlaneSubsystem>(out var subsystem))
+                return default;
+
+            return subsystem.GetPlaneGeometry(trackableId);
+        }
 
         /// <summary>
         /// Gets the normal to this plane in world space.
@@ -102,6 +136,7 @@ namespace UnityEngine.XR.ARFoundation
         /// The plane's boundary points, in plane space, that is, relative to this <see cref="ARPlane"/>'s
         /// local position and rotation.
         /// </summary>
+        [Obsolete("boundary has been deprecated in AR Foundation version 7.0. Use GetGeometry() instead.", false)]
         public unsafe NativeArray<Vector2> boundary
         {
             get
@@ -124,34 +159,39 @@ namespace UnityEngine.XR.ARFoundation
             }
         }
 
-        internal void UpdateBoundary(XRPlaneSubsystem subsystem)
+        internal void UpdateGeometryAndRaiseChangedEvent(XRPlaneSubsystem subsystem)
         {
             Assert.IsNotNull(subsystem);
-            if (subsystem.subsystemDescriptor.supportsBoundaryVertices)
+
+            var geometry = subsystem.GetPlaneGeometry(trackableId);
+
+            UpdateDeprecatedBoundary(geometry);
+
+#pragma warning disable CS0618 // boundaryChanged is deprecated
+            if (boundaryChanged != null || geometryChanged != null)
+                DetectGeometryChanges(geometry);
+#pragma warning restore CS0618
+        }
+
+        // Fills the deprecated boundary property
+        internal void UpdateDeprecatedBoundary(XRPlaneGeometry geometry)
+        {
+            if (!geometry.boundaryVertices.IsEmpty)
             {
-                subsystem.GetBoundary(trackableId, Allocator.Persistent, ref m_Boundary);
+                CopySpanToNativeArray(geometry.boundaryVertices, ref m_Boundary);
             }
+            // Some providers, such as Meta's room mesh, supply only a mesh. Build the boundary from the mesh's outline.
+            else if (PlaneGeometryUtils.CombineTrianglesIntoPolygon(
+                         geometry.meshVertices, geometry.meshIndices, out var outline))
+            {
+                CopySpanToNativeArray(outline.AsReadOnlySpan(), ref m_Boundary);
+                outline.Dispose();
+            }
+            // No geometry. Copy the empty span so the previous vertices don't linger.
             else
             {
-                if (!m_Boundary.IsCreated)
-                {
-                    m_Boundary = new NativeArray<Vector2>(4, Allocator.Persistent);
-                }
-                else if (m_Boundary.Length != 4)
-                {
-                    m_Boundary.Dispose();
-                    m_Boundary = new NativeArray<Vector2>(4, Allocator.Persistent);
-                }
-
-                var extents = sessionRelativeData.extents;
-                m_Boundary[0] = new Vector2(-extents.x, -extents.y);
-                m_Boundary[1] = new Vector2(-extents.x, extents.y);
-                m_Boundary[2] = new Vector2(extents.x, extents.y);
-                m_Boundary[3] = new Vector2(extents.x, -extents.y);
+                CopySpanToNativeArray(geometry.boundaryVertices, ref m_Boundary);
             }
-
-            if (boundaryChanged != null)
-                CheckForBoundaryChanges();
         }
 
         void OnValidate()
@@ -177,59 +217,97 @@ namespace UnityEngine.XR.ARFoundation
 
         void DisposeNativeContainers()
         {
-            if (m_OldBoundary.IsCreated)
-                m_OldBoundary.Dispose();
             if (m_Boundary.IsCreated)
                 m_Boundary.Dispose();
+            if (m_OldBoundaryVertices.IsCreated)
+                m_OldBoundaryVertices.Dispose();
+            if (m_OldMeshVertices.IsCreated)
+                m_OldMeshVertices.Dispose();
         }
 
-        void CheckForBoundaryChanges()
+        internal void DetectGeometryChanges(XRPlaneGeometry geometry)
         {
-            if (m_Boundary.Length != m_OldBoundary.Length)
+            // Empty geometry is compared too, so going from populated to empty counts as a change.
+            var boundaryHasChanged = HasVerticesChanged(geometry.boundaryVertices, m_OldBoundaryVertices);
+            var meshHasChanged = HasMeshChanged(geometry.meshVertices, geometry.meshIndices);
+
+            if (boundaryHasChanged || meshHasChanged)
             {
-                CopyBoundaryAndSetChangedFlag();
-            }
-            else if (vertexChangedThreshold == 0f)
-            {
-                // Don't need to check each vertex because it will always
-                // be "different" if threshold is zero.
-                CopyBoundaryAndSetChangedFlag();
-            }
-            else
-            {
-                // Counts are the same; check each vertex
-                var thresholdSquared = vertexChangedThreshold * vertexChangedThreshold;
-                for (int i = 0; i < m_Boundary.Length; ++i)
-                {
-                    var diffSquared = (m_Boundary[i] - m_OldBoundary[i]).sqrMagnitude;
-                    if (diffSquared > thresholdSquared)
-                    {
-                        CopyBoundaryAndSetChangedFlag();
-                        break;
-                    }
-                }
+                CopyGeometry(geometry);
+
+                // Events are raised from Update, after trackablesChanged, so handlers added there still receive
+                // this change and a throwing handler can't interrupt the manager's update. The deprecated boundary
+                // is the boundary or the mesh outline, so it can only change when one of these does.
+                m_HasGeometryChanged = true;
             }
         }
 
-        void CopyBoundaryAndSetChangedFlag()
+        bool HasMeshChanged(ReadOnlySpan<Vector2> meshVertices, ReadOnlySpan<int> meshIndices)
+            => HasVerticesChanged(meshVertices, m_OldMeshVertices) || ComputeIndicesHash(meshIndices) != m_OldMeshIndicesHash;
+
+        bool HasVerticesChanged(ReadOnlySpan<Vector2> vertices, NativeArray<Vector2> oldVertices)
         {
-            if (m_OldBoundary.IsCreated && m_OldBoundary.Length != m_Boundary.Length)
-                m_OldBoundary.Dispose();
+            if (vertices.Length != oldVertices.Length)
+                return true;
 
-            if (!m_OldBoundary.IsCreated)
-                m_OldBoundary = new NativeArray<Vector2>(m_Boundary.Length, Allocator.Persistent);
+            // Empty before and empty now
+            if (vertices.Length == 0)
+                return false;
 
-            m_OldBoundary.CopyFrom(m_Boundary);
-            m_HasBoundaryChanged = true;
+            if (vertexChangedThreshold == 0f)
+                return true;
+
+            var thresholdSquared = vertexChangedThreshold * vertexChangedThreshold;
+            for (var i = 0; i < vertices.Length; i++)
+            {
+                if ((vertices[i] - oldVertices[i]).sqrMagnitude > thresholdSquared)
+                    return true;
+            }
+
+            return false;
         }
 
-        void Update()
+        static int ComputeIndicesHash(ReadOnlySpan<int> indices)
         {
-            if (m_HasBoundaryChanged && boundaryChanged != null)
+            var hash = new HashCode();
+            hash.Add(indices.Length);
+            foreach (var index in indices)
+                hash.Add(index);
+            return hash.ToHashCode();
+        }
+
+        void CopyGeometry(XRPlaneGeometry geometry)
+        {
+            CopySpanToNativeArray(geometry.boundaryVertices, ref m_OldBoundaryVertices);
+            CopySpanToNativeArray(geometry.meshVertices, ref m_OldMeshVertices);
+            m_OldMeshIndicesHash = ComputeIndicesHash(geometry.meshIndices);
+        }
+
+        static void CopySpanToNativeArray<T>(ReadOnlySpan<T> src, ref NativeArray<T> target) where T : struct
+        {
+            if (!target.IsCreated || target.Length != src.Length)
             {
-                m_HasBoundaryChanged = false;
-                boundaryChanged?.Invoke(new ARPlaneBoundaryChangedEventArgs(this));
+                if (target.IsCreated)
+                    target.Dispose();
+                target = new NativeArray<T>(src.Length, Allocator.Persistent);
             }
+
+            if (src.Length > 0)
+                src.CopyTo(target.AsSpan());
+        }
+
+        void Update() => RaisePendingChangedEvents();
+
+        internal void RaisePendingChangedEvents()
+        {
+            if (!m_HasGeometryChanged)
+                return;
+
+            m_HasGeometryChanged = false;
+            geometryChanged?.Invoke(this);
+#pragma warning disable CS0618 // boundaryChanged is deprecated
+            boundaryChanged?.Invoke(new ARPlaneBoundaryChangedEventArgs(this));
+#pragma warning restore CS0618
         }
     }
 }

@@ -25,15 +25,13 @@ To upgrade your scripts, let the Unity API Updater replace the previous APIs wit
 
 1. Back up your project, or make sure your changes are committed to version control.
 2. Upgrade the AR Foundation package to version 7.0.
-3. When Unity displays the **API Update Required** dialog, select **I Made a Backup. Go Ahead!**. The API Updater rewrites your scripts to use the replacement APIs.
-
-If you dismissed the dialog, go to **Assets** &gt; **Run API Updater** to run the API Updater again.
+3. When Unity displays the **Script Updating Consent** dialog, select **Yes, for these and other files that might be found later**. The API Updater rewrites your scripts to use the replacement APIs.
 
 ### Provider plug-ins
 
 If you implement a provider plug-in, your [XRPlaneSubsystem.Provider](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystem.Provider) implementation must override [GetChanges(XRPlane, Allocator)](xref:UnityEngine.XR.ARSubsystems.XRPlaneSubsystem.Provider.GetChanges(UnityEngine.XR.ARSubsystems.XRPlane,Unity.Collections.Allocator)) instead of `GetChanges(BoundedPlane, Allocator)`.
 
-The API Updater can't modify scripts in packages that Unity installs from a package registry, because those packages are read-only. If your provider is distributed as a package, update its source code and release a new version of your package that depends on AR Foundation 7.0. To do this, change your override as follows:
+The API Updater also updates the local copies of packages installed from a package registry. However, if your provider is distributed as a package, update its source code and release a new version of your package that depends on AR Foundation 7.0. To do this, change your override as follows:
 
 ```csharp
 // Before
@@ -53,7 +51,7 @@ To upgrade your scripts, use the Unity API Updater to replace `ARSession` with `
 
 1. Back up your project, or make sure your changes are committed to version control.
 2. Upgrade the AR Foundation package to version 7.0.
-3. When Unity displays the **API Update Required** dialog, select **I Made a Backup. Go Ahead!**. The API Updater rewrites your scripts to use `ARSessionManager`.
+3. When Unity displays the **Script Updating Consent** dialog, select **Yes, for these and other files that might be found later**. The API Updater rewrites your scripts to use `ARSessionManager`.
 
 Your scenes and prefabs don't need to change. AR Session components in your scenes and prefabs keep working, because the component keeps the same script reference.
 
@@ -209,7 +207,7 @@ To upgrade, remove references to these APIs from your project. To do this:
 
 The Built-in Render Pipeline is not supported in Unity 7000.0. AR Foundation 7.0 removes its Built-in Render Pipeline code paths for camera background rendering and XR Simulation camera texture readback.
 
-To upgrade:
+To upgrade your project:
 
 1. Set up your project to use the Universal Render Pipeline, and add the **AR Background Renderer Feature** to your renderer. Refer to [Universal Render Pipeline](xref:arfoundation-universal-render-pipeline) for instructions.
 2. Remove references to and overrides of the obsolete APIs in the following table. Code that references them won't compile. Overrides still compile with a warning, but AR Foundation no longer calls them.

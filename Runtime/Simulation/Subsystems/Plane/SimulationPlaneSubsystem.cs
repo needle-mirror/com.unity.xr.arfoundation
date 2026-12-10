@@ -227,6 +227,22 @@ namespace UnityEngine.XR.Simulation
                 }
             }
 
+            public override XRPlaneGeometry GetPlaneGeometry(TrackableId trackableId)
+            {
+                if (!m_Initialized || !TryFindPlane(trackableId, out var plane))
+                    return default;
+
+                var vertices = plane.vertices;
+                if (!vertices.IsCreated)
+                    return default;
+
+                var boundary = new NativeArray<Vector2>(
+                    vertices.Length, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+                NativeArray<Vector2>.Copy(vertices, boundary);
+                return new XRPlaneGeometry(boundary, default, default);
+            }
+
+            [Obsolete]
             public override void GetBoundary(TrackableId trackableId, Allocator allocator, ref NativeArray<Vector2> boundary)
             {
                 if (!m_Initialized || !TryFindPlane(trackableId, out var plane))
@@ -419,7 +435,8 @@ namespace UnityEngine.XR.Simulation
                 supportsHorizontalPlaneDetection = true,
                 supportsVerticalPlaneDetection = true,
                 supportsArbitraryPlaneDetection = false,
-                supportsBoundaryVerticesDelegate = () => true
+                supportsBoundaryVerticesDelegate = () => true,
+                supportedGeometryDelegate = () => PlaneGeometryType.BoundaryVertices,
             };
 
             XRPlaneSubsystemDescriptor.Register(cinfo);

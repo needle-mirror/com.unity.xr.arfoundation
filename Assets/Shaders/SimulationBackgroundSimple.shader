@@ -19,7 +19,6 @@ Shader "Unlit/Simulation Background Simple"
             Cull Off
             ZTest LEqual
             ZWrite On
-            Lighting Off
             LOD 100
             Tags
             {

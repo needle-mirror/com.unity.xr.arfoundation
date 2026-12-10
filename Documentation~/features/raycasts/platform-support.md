@@ -66,6 +66,7 @@ The following table lists whether certain XR plug-in providers support each opti
 | **PlaneEstimated**      | Yes    | Yes   |             | Yes        |                  | Yes           |
 | **PlaneWithinBounds**   | Yes    | Yes   | Fallback    | Yes        | Yes              | Yes           |
 | **PlaneWithinInfinity** |        | Yes   |             | Yes        |                  | Yes           |
+| **PlaneWithinMesh**     | Fallback | Fallback | Fallback | Fallback | Yes         | Fallback      |
 | **PlaneWithinPolygon**  | Yes    | Yes   | Fallback    | Yes        | Yes              | Yes           |
 
 <a id="check-feature-support"></a>

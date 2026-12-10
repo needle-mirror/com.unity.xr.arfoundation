@@ -15,7 +15,6 @@ Shader "Unity/Handles/GizmoSolidColor"
         {
             "IgnoreProjector"="True" "RenderType"="Transparent"
         }
-        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Back

@@ -85,6 +85,7 @@ namespace UnityEngine.XR.ARSubsystems
         /// <param name="boundary">The boundary vertices will be stored here. If the given array is the same length as
         ///   the number of vertices, it is overwritten with the new data. Otherwise, it is disposed and recreated with
         ///   the correct length.</param>
+        [Obsolete("GetBoundary has been deprecated in AR Foundation version 7.0. Use GetPlaneGeometry instead.", false)]
         public void GetBoundary(
             TrackableId trackableId,
             Allocator allocator,
@@ -101,6 +102,16 @@ namespace UnityEngine.XR.ARSubsystems
                     break;
             }
         }
+
+        /// <summary>
+        /// Gets the <see cref="XRPlaneGeometry"/> for the plane with the given <see cref="TrackableId"/>.
+        /// </summary>
+        /// <param name="trackableId">The <see cref="TrackableId"/> of a <see cref="XRPlane"/>.</param>
+        /// <returns>The <see cref="XRPlaneGeometry"/> for the given plane. The returned geometry is valid until the
+        /// next call to <see cref="GetChanges"/> or <c>GetPlaneGeometry</c>, or until the end of the current frame,
+        /// whichever comes first.</returns>
+        public XRPlaneGeometry GetPlaneGeometry(TrackableId trackableId)
+            => provider.GetPlaneGeometry(trackableId);
 
         /// <summary>
         /// Creates or resizes the <paramref name="array"/> if necessary. If <paramref name="array"/> has been allocated
@@ -148,10 +159,45 @@ namespace UnityEngine.XR.ARSubsystems
             /// <remarks>
             /// See <see cref="CreateOrResizeNativeArrayIfNecessary{T}"/> for a helper method implementation.
             /// </remarks>
+            [Obsolete("GetBoundary has been deprecated in AR Foundation version 7.0. Override GetPlaneGeometry instead.", false)]
             public virtual void GetBoundary(
                 TrackableId trackableId, Allocator allocator, ref NativeArray<Vector2> boundary)
             {
                 throw new NotSupportedException("Boundary vertices are not supported.");
+            }
+
+            /// <summary>
+            /// Gets the <see cref="XRPlaneGeometry"/> for the plane with the given <see cref="TrackableId"/>.
+            /// </summary>
+            /// <param name="trackableId">The <see cref="TrackableId"/> of a <see cref="XRPlane"/>.</param>
+            /// <returns>The <see cref="XRPlaneGeometry"/> for the given plane. The default implementation
+            ///   returns an <see cref="XRPlaneGeometry"/> with only <see cref="XRPlaneGeometry.boundaryVertices"/>
+            ///   populated. Override this method to also provide <see cref="XRPlaneGeometry.meshVertices"/>
+            ///   and <see cref="XRPlaneGeometry.meshIndices"/> if your platform supports native triangle meshes.</returns>
+            /// <remarks>
+            /// The default implementation calls <see cref="GetBoundary"/> to populate the boundary vertices.
+            /// </remarks>
+            public virtual XRPlaneGeometry GetPlaneGeometry(TrackableId trackableId)
+            {
+                var jobBoundary = default(NativeArray<Vector2>);
+                try
+                {
+                    // Use TempJob, not Temp. Some providers run jobs on this array, and jobs can't use Temp memory.
+#pragma warning disable CS0618 // Supports providers that only override the deprecated GetBoundary
+                    GetBoundary(trackableId, Allocator.TempJob, ref jobBoundary);
+#pragma warning restore CS0618
+                    if (!jobBoundary.IsCreated)
+                        return default;
+
+                    // Copy to Temp memory, which Unity frees at the end of the frame, so the caller doesn't need to.
+                    var boundary = new NativeArray<Vector2>(jobBoundary, Allocator.Temp);
+                    return new XRPlaneGeometry(boundary, default, default);
+                }
+                finally
+                {
+                    if (jobBoundary.IsCreated)
+                        jobBoundary.Dispose();
+                }
             }
 
             /// <summary>
